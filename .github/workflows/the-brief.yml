@@ -33,8 +33,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install anthropic feedparser requests \
-            google-auth google-auth-oauthlib google-api-python-client
+          pip install anthropic feedparser requests resend
+
 
       - name: Write Gmail token
         # Store your token.json content as a GitHub secret called GMAIL_TOKEN_JSON
