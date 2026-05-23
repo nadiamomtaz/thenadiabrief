@@ -1,0 +1,67 @@
+# .github/workflows/the-brief.yml
+# Runs The Brief every weekday morning at 7:00 AM Pacific Time (14:00 UTC)
+# Also runs Saturday at 8:00 AM PT for the weekend digest
+
+name: The Brief — Daily Digest
+
+on:
+  schedule:
+        - cron: '0 12 * * 1-5'   # Mon–Fri 7am EST
+        - cron: '0 13 * * 6'     # Sat 8am EST
+  workflow_dispatch:           # Allow manual trigger from GitHub UI
+    inputs:
+      day_override:
+        description: 'Override day (0=Mon, 1=Tue ... 6=Sun). Leave blank for auto.'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Dry run (print only, no email)?'
+        type: boolean
+        default: false
+
+jobs:
+  generate-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install anthropic feedparser requests \
+            google-auth google-auth-oauthlib google-api-python-client
+
+      - name: Write Gmail token
+        # Store your token.json content as a GitHub secret called GMAIL_TOKEN_JSON
+        run: echo '${{ secrets.GMAIL_TOKEN_JSON }}' > token.json
+
+      - name: Run The Brief
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
+          GMAIL_RECIPIENT: ${{ secrets.GMAIL_RECIPIENT }}
+        run: |
+          DAY_ARG=""
+          if [ -n "${{ github.event.inputs.day_override }}" ]; then
+            DAY_ARG="--day ${{ github.event.inputs.day_override }}"
+          fi
+
+          DRY_ARG=""
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            DRY_ARG="--dry-run"
+          fi
+
+          python brief.py $DAY_ARG $DRY_ARG
+
+      - name: Upload digest.json as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ github.run_id }}
+          path: digest.json
+          retention-days: 30
