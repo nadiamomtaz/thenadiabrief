@@ -35,16 +35,12 @@ jobs:
         run: |
           pip install anthropic feedparser requests resend
 
-
-      - name: Write Gmail token
-        # Store your token.json content as a GitHub secret called GMAIL_TOKEN_JSON
-        run: echo '${{ secrets.GMAIL_TOKEN_JSON }}' > token.json
-
       - name: Run The Brief
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
           GMAIL_RECIPIENT: ${{ secrets.GMAIL_RECIPIENT }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: |
           DAY_ARG=""
           if [ -n "${{ github.event.inputs.day_override }}" ]; then
